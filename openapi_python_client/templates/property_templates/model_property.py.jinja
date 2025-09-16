@@ -11,7 +11,11 @@
 {% macro check_type_for_construct(property, source) %}isinstance({{ source }}, dict){% endmacro %}
 
 {% macro transform(property, source, destination, declare_type=True) %}
+{% if property.style == "deepObject" %}
+{% set transformed = source + ".to_deep_dict()" %}
+{% else %}
 {% set transformed = source + ".to_dict()" %}
+{% endif %}
 {% set type_string = property.get_type_string(json=True) %}
 {% if property.required %}
 {{ destination }} = {{ transformed }}

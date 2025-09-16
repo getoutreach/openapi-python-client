@@ -147,6 +147,47 @@ return field_dict
     {% endfor %}
         {{ _to_dict() | indent(8) }}
 
+{%if model.explode and model.style == "deepObject" %}
+    def _deep_explode(self, params, *, prefix) -> dict[str, Any]:
+        """Unnests `dict` values.
+
+           Turns
+           `{ 'a: { 'b': 'val' }, 'xy': [1, 2] }`
+           into
+           `{ 'prefix[a][b]': 'val', 'prefix[xy]': [1, 2] }`.
+        """
+        result: dict[str, Any] = {}
+        for key, value in params.items():
+            if isinstance(value, dict):
+                nested = self._deep_explode(value, prefix=f"{prefix}[{key}]")
+                result.update(nested)
+            else:
+                result[f"{prefix}[{key}]"] = value
+        return result
+
+    def _array_keys(self, params) -> dict[str, Any]:
+        """Adds `[]` suffix to key names where value is a `list`.
+
+           Turns
+           `{ 'prefix[a][b]': 'val', 'prefix[xy]': [1, 2] }`.
+           into
+           `{ 'prefix[a][b]': 'val', 'prefix[xy][]': [1, 2] }`.
+        """
+        result: dict[str, Any] = {}
+        for key, value in params.items():
+            if isinstance(value, list):
+                result[f"{key}[]"] = value
+            else:
+                result[key] = value
+        return result
+
+    def to_deep_dict(self) -> dict[str, Any]:
+        # Embed the param name in the dict.  We must do this before
+        # we process the dict in order to get the correct result.
+        return self._array_keys(self._deep_explode(self.to_dict(), prefix='{{ model.name }}'))
+
+{% endif %}
+
 {% if model.is_multipart_body %}
     def to_multipart(self) -> types.RequestFiles:
         files: types.RequestFiles = []

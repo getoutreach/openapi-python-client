@@ -27,6 +27,9 @@ class ModelProperty(PropertyProtocol):
     data: oai.Schema
     description: str
     roots: set[ReferencePath | utils.ClassName]
+    explode: bool | None
+    style: str | None
+
     required_properties: list[Property] | None
     optional_properties: list[Property] | None
     relative_imports: set[str] | None
@@ -46,6 +49,8 @@ class ModelProperty(PropertyProtocol):
         name: str,
         schemas: Schemas,
         required: bool,
+        explode: bool | None,
+        style: str | None,
         parent_name: str | None,
         config: Config,
         process_properties: bool,
@@ -108,6 +113,8 @@ class ModelProperty(PropertyProtocol):
             description=data.description or "",
             default=None,
             required=required,
+            explode=explode,
+            style=style,
             name=name,
             python_name=utils.PythonIdentifier(value=name, prefix=config.field_prefix),
             example=data.example,
